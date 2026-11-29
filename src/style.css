@@ -88,3 +88,21 @@ footer{text-align:center;color:#617268;font-size:11px;padding:18px}
 .auth .auth-link{width:auto;margin:0;padding:5px 7px;background:transparent;border:0;color:#6fe292;font-size:12px}
 .auth .auth-link:hover{background:#173622}
 .auth-message{margin:12px 0;min-height:18px}
+
+.wellbeing-card{border:1px solid #244331;border-radius:19px;background:linear-gradient(145deg,#111e17,#0d1712);padding:22px;margin:0 0 16px}
+.wellbeing-icon{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#173c26;color:#76e99a;font-size:23px}
+.wellbeing-intro{font-size:12px;line-height:1.6;color:#9eb1a3;margin:-8px 0 17px}
+.symptom-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.symptom-option{background:#14251a;border:1px solid #2b4634;color:#b8cbbd;padding:9px 12px;border-radius:20px;font-size:11px;font-weight:600}
+.symptom-option.selected{background:#185b32;border-color:#4bc878;color:#eaffef}
+.symptom-label{display:block;color:#a9b9ae;font-size:12px;font-weight:650;margin:12px 0}
+.symptom-label select{display:block;width:100%;max-width:260px;padding:11px 13px;border:1px solid #294333;border-radius:11px;margin:8px 0 12px;background:#0a140e;color:#eef6f0;font:inherit;font-size:13px}
+.symptom-label textarea{min-height:70px;resize:vertical}
+.symptom-history{border-top:1px solid #283b2e;margin-top:22px;padding-top:16px}
+.symptom-history h3{font-size:14px;margin:0 0 12px}
+.symptom-entry{padding:12px 0;border-bottom:1px solid #1d3024}
+.symptom-entry b{display:block;font-size:12px;line-height:1.5;color:#e0eee4}
+.symptom-entry span{display:block;font-size:10px;color:#75c98d;margin-top:5px}
+.symptom-entry p,.symptom-empty{font-size:11px;line-height:1.5;color:#9bad9f;margin:7px 0 0}
+.symptom-disclaimer{font-size:10px;line-height:1.55;color:#74877a;margin:16px 0 0}
+@media(max-width:650px){.wellbeing-card{padding:17px}.symptom-option{font-size:10px;padding:8px 10px}}
