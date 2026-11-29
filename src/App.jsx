@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
 const dateText = d => new Date(d).toLocaleDateString('ru-RU')
+const symptomOptions = ['Тяга к никотину', 'Головная боль', 'Кашель', 'Раздражительность', 'Тревожность', 'Трудно сосредоточиться', 'Проблемы со сном', 'Усталость', 'Повышенный аппетит', 'Изменение настроения', 'Сухость во рту', 'Другое']
 
 const tips = [
   { title: 'Пережди волну тяги', text: 'Отложи решение на 5–10 минут. Выпей воды, немного пройдись или переключись на другое занятие. Желание обычно приходит волнами и постепенно ослабевает.' },
@@ -48,6 +49,10 @@ export default function App() {
   const [profile, setProfile] = useState(null)
   const [relapses, setRelapses] = useState([])
   const [checkins, setCheckins] = useState([])
+  const [symptomLogs, setSymptomLogs] = useState([])
+  const [selectedSymptoms, setSelectedSymptoms] = useState([])
+  const [symptomIntensity, setSymptomIntensity] = useState('Умеренно')
+  const [symptomNote, setSymptomNote] = useState('')
   const [price, setPrice] = useState('0')
   const [puffs, setPuffs] = useState('0')
   const [settingsReady, setSettingsReady] = useState(false)
@@ -94,6 +99,9 @@ export default function App() {
     if (!r.error) setRelapses(r.data || [])
     const c = await supabase.from('daily_checkins').select('*').eq('user_id', uid).order('checkin_date', { ascending: false })
     if (!c.error) setCheckins(c.data || [])
+    const symptoms = await supabase.from('symptom_logs').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(50)
+    if (!symptoms.error) setSymptomLogs(symptoms.data || [])
+    else setMsg('Не удалось загрузить дневник самочувствия: ' + symptoms.error.message)
   }
 
   async function auth(signup) {
@@ -148,6 +156,29 @@ export default function App() {
     const { error } = await supabase.from('daily_checkins').insert({ user_id: session.user.id })
     setMsg(error ? 'Сегодня уже отмечено или произошла ошибка: ' + error.message : 'День отмечен!')
     load()
+  }
+
+  async function saveSymptoms() {
+    if (!selectedSymptoms.length) {
+      setMsg('Сначала выбери хотя бы одно ощущение.')
+      return
+    }
+    const { error } = await supabase.from('symptom_logs').insert({
+      user_id: session.user.id,
+      symptoms: selectedSymptoms,
+      intensity: symptomIntensity,
+      note: symptomNote.trim() || null
+    })
+    if (error) {
+      setMsg('Не удалось сохранить отметку: ' + error.message)
+      return
+    }
+    setSelectedSymptoms([])
+    setSymptomIntensity('Умеренно')
+    setSymptomNote('')
+    setMsg('Отметка о самочувствии сохранена.')
+    const result = await supabase.from('symptom_logs').select('*').eq('user_id', session.user.id).order('created_at', { ascending: false }).limit(50)
+    if (!result.error) setSymptomLogs(result.data || [])
   }
 
   async function relapse() {
@@ -215,6 +246,7 @@ export default function App() {
           <a className="active" href="#home"><span>⌂</span>Главная</a>
           <a href="#stats"><span>▥</span>Статистика</a>
           <a href="#advice"><span>✧</span>Советы</a>
+          <a href="#wellbeing"><span>♡</span>Самочувствие</a>
           <a href="#achievements"><span>♜</span>Достижения</a>
           <a href="#settings"><span>⚙</span>Настройки</a>
         </nav>
@@ -254,6 +286,29 @@ export default function App() {
             </div>
           </section>
         </div>
+
+        <section className="wellbeing-card" id="wellbeing">
+          <div className="section-title"><div><span className="eyebrow">ДНЕВНИК СОСТОЯНИЯ</span><h2>Как ты себя чувствуешь?</h2></div><span className="wellbeing-icon">♡</span></div>
+          <p className="wellbeing-intro">Отметь ощущения, которые замечаешь сегодня. Записи сохраняются в твоём аккаунте — можно отслеживать изменения со временем.</p>
+          <div className="symptom-options">
+            {symptomOptions.map(item => <button type="button" key={item} className={selectedSymptoms.includes(item) ? 'symptom-option selected' : 'symptom-option'} onClick={() => setSelectedSymptoms(current => current.includes(item) ? current.filter(x => x !== item) : [...current, item])}>{selectedSymptoms.includes(item) ? '✓ ' : '+ '}{item}</button>)}
+          </div>
+          <label className="symptom-label">Насколько сильно ощущается?
+            <select value={symptomIntensity} onChange={e => setSymptomIntensity(e.target.value)}>
+              <option>Слабо</option><option>Умеренно</option><option>Сильно</option>
+            </select>
+          </label>
+          <label className="symptom-label">Комментарий (необязательно)
+            <textarea value={symptomNote} onChange={e => setSymptomNote(e.target.value)} placeholder="Например: кашель появился вечером..." />
+          </label>
+          <button onClick={saveSymptoms}>Сохранить отметку</button>
+          <div className="symptom-history"><h3>Последние записи</h3>
+            {symptomLogs.length ? symptomLogs.map(entry => <article className="symptom-entry" key={entry.id}>
+              <div><b>{(entry.symptoms || []).join(' · ')}</b><span>{new Date(entry.created_at).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })} · {entry.intensity || 'Без оценки'}</span>{entry.note && <p>{entry.note}</p>}</div>
+            </article>) : <p className="symptom-empty">Пока записей нет. Отметь своё первое ощущение выше.</p>}
+          </div>
+          <p className="symptom-disclaimer">Дневник помогает наблюдать за самочувствием, но не ставит диагноз. Если симптомы сильные, ухудшаются или долго не проходят, обратись к врачу. При выраженной одышке или боли в груди нужна срочная медицинская помощь.</p>
+        </section>
 
         <section className="daily-card" id="achievements">
           <div><span className="eyebrow">ЕЩЁ ОДИН ШАГ ВПЕРЁД</span><h2>Отметь сегодняшний день</h2><p>Зафиксируй свою маленькую победу. Она имеет значение.</p></div>
