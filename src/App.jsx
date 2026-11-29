@@ -23,6 +23,8 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [authMode, setAuthMode] = useState('login')
   const [profile, setProfile] = useState(null)
   const [relapses, setRelapses] = useState([])
   const [checkins, setCheckins] = useState([])
@@ -75,6 +77,18 @@ export default function App() {
   }
 
   async function auth(signup) {
+    if (!email.trim() || !password) {
+      setMsg('Заполни почту и пароль.')
+      return
+    }
+    if (signup && password.length < 6) {
+      setMsg('Пароль должен содержать минимум 6 символов.')
+      return
+    }
+    if (signup && password !== confirmPassword) {
+      setMsg('Пароли не совпадают. Проверь оба поля.')
+      return
+    }
     if (!supabase) {
       setMsg('Сначала добавь настройки Supabase в файл .env')
       return
@@ -83,7 +97,8 @@ export default function App() {
       ? await supabase.auth.signUp({ email, password })
       : await supabase.auth.signInWithPassword({ email, password })
     if (result.error) setMsg(result.error.message)
-    else setMsg(signup ? 'Проверь почту для подтверждения регистрации.' : 'Вход выполнен')
+    else if (signup) setMsg('Аккаунт создан! Проверь почту, если требуется подтверждение регистрации.')
+    else setMsg('Вход выполнен')
   }
 
   async function saveSettings() {
@@ -137,13 +152,28 @@ export default function App() {
   if (!session) return (
     <main className="auth">
       <div className="brand-mark">✦</div>
-      <h1>Чистый старт</h1>
-      <p>Твой путь к жизни без вейпа начинается здесь.</p>
-      <input placeholder="Электронная почта" value={email} onChange={e => setEmail(e.target.value)} />
-      <input placeholder="Пароль" type="password" value={password} onChange={e => setPassword(e.target.value)} />
-      <button onClick={() => auth(false)}>Войти</button>
-      <button className="secondary" onClick={() => auth(true)}>Создать аккаунт</button>
-      <p className="message">{msg}</p>
+      <p className="auth-kicker">ЧИСТЫЙ СТАРТ</p>
+      <h1>{authMode === 'login' ? 'С возвращением' : 'Создать аккаунт'}</h1>
+      <p>{authMode === 'login' ? 'Войди, чтобы продолжить свой путь без вейпа.' : 'Создай личный профиль и начни отслеживать свой прогресс.'}</p>
+      <form onSubmit={e => { e.preventDefault(); auth(authMode === 'signup') }}>
+        <label className="auth-label">Электронная почта
+          <input type="email" autoComplete="email" placeholder="name@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+        </label>
+        <label className="auth-label">Пароль
+          <input type="password" autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder="Минимум 6 символов" value={password} onChange={e => setPassword(e.target.value)} />
+        </label>
+        {authMode === 'signup' && <label className="auth-label">Повтори пароль
+          <input type="password" autoComplete="new-password" placeholder="Введи пароль ещё раз" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+        </label>}
+        <button type="submit">{authMode === 'login' ? 'Войти' : 'Зарегистрироваться'}</button>
+      </form>
+      <p className="message auth-message">{msg}</p>
+      <div className="auth-switch">
+        <span>{authMode === 'login' ? 'Ещё нет аккаунта?' : 'Уже есть аккаунт?'}</span>
+        <button className="auth-link" onClick={() => { setAuthMode(authMode === 'login' ? 'signup' : 'login'); setMsg(''); setPassword(''); setConfirmPassword('') }}>
+          {authMode === 'login' ? 'Создать аккаунт' : 'Войти'}
+        </button>
+      </div>
     </main>
   )
 
