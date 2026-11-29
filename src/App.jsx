@@ -97,7 +97,6 @@ export default function App() {
     if (!error) load()
   }
 
-  // Автоматически сохраняем настройки после небольшого перерыва в вводе.
   useEffect(() => {
     if (!session || !profile || !settingsReady) return
     const timeout = setTimeout(async () => {
@@ -133,17 +132,18 @@ export default function App() {
     load()
   }
 
-  if (!supabase) return <main><h1>Чистый старт</h1><p>Добавь VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в настройки Netlify.</p></main>
+  if (!supabase) return <main className="auth"><h1>Чистый старт</h1><p>Добавь настройки Supabase в Netlify.</p></main>
 
   if (!session) return (
     <main className="auth">
+      <div className="brand-mark">✦</div>
       <h1>Чистый старт</h1>
       <p>Твой путь к жизни без вейпа начинается здесь.</p>
       <input placeholder="Электронная почта" value={email} onChange={e => setEmail(e.target.value)} />
       <input placeholder="Пароль" type="password" value={password} onChange={e => setPassword(e.target.value)} />
       <button onClick={() => auth(false)}>Войти</button>
       <button className="secondary" onClick={() => auth(true)}>Создать аккаунт</button>
-      <p>{msg}</p>
+      <p className="message">{msg}</p>
     </main>
   )
 
@@ -158,66 +158,72 @@ export default function App() {
   const savedPuffs = Math.floor((elapsed / 86400000) * (Number(puffs) || 0))
 
   return (
-    <main>
-      <header>
-        <div><h1>Чистый старт</h1><p>Каждый день без вейпа — это победа.</p></div>
-        <button className="secondary" onClick={() => supabase.auth.signOut()}>Выйти</button>
-      </header>
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#home"><span className="brand-mark">✦</span><span>Чистый<br />старт</span></a>
+        <nav>
+          <a className="active" href="#home"><span>⌂</span>Главная</a>
+          <a href="#stats"><span>▥</span>Статистика</a>
+          <a href="#advice"><span>✧</span>Советы</a>
+          <a href="#achievements"><span>♜</span>Достижения</a>
+          <a href="#settings"><span>⚙</span>Настройки</a>
+        </nav>
+        <div className="sidebar-note"><span>✦</span><b>Ты можешь<br />бросить!</b><small>Шаг за шагом. День за днём.</small></div>
+        <button className="sidebar-logout" onClick={() => supabase.auth.signOut()}>↪ Выйти</button>
+      </aside>
 
-      <section className="hero">
-        <span>Ты без вейпа уже</span>
-        <strong>{days} дн. {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}</strong>
-        <p>Дни · часы · минуты · секунды</p>
-        <p>Продолжай. Не нужно быть идеальным — важно продолжать.</p>
-      </section>
+      <main className="dashboard" id="home">
+        <header className="topbar">
+          <div><p className="eyebrow">ТВОЙ ЛИЧНЫЙ ПРОГРЕСС</p><h1>Шаг за шагом к свободе от вейпа</h1><p>Ты сильнее, чем кажется. Продолжай в своём темпе.</p></div>
+          <div className="profile-dot">✦</div>
+        </header>
 
-      <section className="stats">
-        <article><b>{savedPuffs.toLocaleString('ru-RU')}</b><span>примерно несделанных затяжек</span></article>
-        <article><b>{Math.round(money).toLocaleString('ru-RU')} ₽</b><span>примерно сэкономлено</span></article>
-        <article><b>{checkins.length}</b><span>отмеченных дней</span></article>
-      </section>
+        <section className="hero">
+          <div className="hero-icon">◷</div>
+          <div className="hero-copy"><span>ТЫ НЕ ПАРИШЬ УЖЕ</span><strong>{days} дн. {String(hours).padStart(2, '0')}:{String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}</strong><small>● Отличный результат. Так держать!</small></div>
+        </section>
 
-      <section>
-        <h2>Сегодня</h2><p>Отметь день без вейпа, когда будешь готов.</p>
-        <button onClick={checkin}>Отметить день</button>
-      </section>
+        <section className="stats" id="stats">
+          <article className="stat-card"><span className="stat-icon">₽</span><b>{Math.round(money).toLocaleString('ru-RU')} ₽</b><span>Сэкономлено</span></article>
+          <article className="stat-card"><span className="stat-icon">⊘</span><b>~ {savedPuffs.toLocaleString('ru-RU')}</b><span>Несделанных затяжек</span></article>
+          <article className="stat-card"><span className="stat-icon">✓</span><b>{checkins.length}</b><span>Отмеченных дней</span></article>
+        </section>
 
-      <section className="advice">
-        <div className="advice-heading">
-          <span>СОВЕТЫ</span>
-          <h2>Совет дня</h2>
+        <div className="content-grid">
+          <section className="progress-card">
+            <div className="section-title"><div><span className="eyebrow">ТВОЙ ПУТЬ</span><h2>Каждый день имеет значение</h2></div><span className="live-dot">● В процессе</span></div>
+            <div className="progress-visual"><div className="progress-ring"><div><b>{days}</b><span>дней</span></div></div><div className="progress-copy"><b>Ты уже прошёл часть пути</b><p>Не сравнивай себя с другими. Важен каждый час, который ты выбираешь провести без вейпа.</p><span>Таймер обновляется каждую секунду</span></div></div>
+          </section>
+
+          <section className="advice" id="advice">
+            <div className="section-title"><div><span className="eyebrow">НЕБОЛЬШАЯ ПОДСКАЗКА</span><h2>Совет дня</h2></div><span className="bulb">✦</span></div>
+            <div className="advice-card" aria-live="polite">
+              <span className="advice-count">СОВЕТ {tipIndex + 1} ИЗ {tips.length}</span>
+              <h3>{tips[tipIndex].title}</h3><p>{tips[tipIndex].text}</p>
+              <div className="advice-controls"><button className="advice-prev" onClick={() => setTipIndex((tipIndex - 1 + tips.length) % tips.length)}>← Назад</button><button className="advice-next" onClick={() => setTipIndex((tipIndex + 1) % tips.length)}>Другой совет →</button></div>
+            </div>
+          </section>
         </div>
-        <div className="advice-card" aria-live="polite">
-          <span className="advice-count">Совет {tipIndex + 1} из {tips.length}</span>
-          <h3>{tips[tipIndex].title}</h3>
-          <p>{tips[tipIndex].text}</p>
-          <div className="advice-controls">
-            <button className="advice-prev" onClick={() => setTipIndex((tipIndex - 1 + tips.length) % tips.length)}>← Назад</button>
-            <button className="advice-next" onClick={() => setTipIndex((tipIndex + 1) % tips.length)}>Другой совет →</button>
-          </div>
-        </div>
-      </section>
 
-      <section>
-        <h2>Твои настройки</h2>
-        <label>Расходы на вейп в день, ₽<input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} /></label>
-        <label>Затяжек в день примерно<input type="number" min="0" value={puffs} onChange={e => setPuffs(e.target.value)} /></label>
-        <p className="message">{msg || 'Настройки сохраняются автоматически после ввода.'}</p>
-        <button onClick={saveSettings}>Сохранить сейчас</button>
-      </section>
+        <section className="daily-card" id="achievements">
+          <div><span className="eyebrow">ЕЩЁ ОДИН ШАГ ВПЕРЁД</span><h2>Отметь сегодняшний день</h2><p>Зафиксируй свою маленькую победу. Она имеет значение.</p></div>
+          <button onClick={checkin}>✓ Отметить день</button>
+        </section>
 
-      <section>
-        <h2>Если случился срыв</h2>
-        <p>Это не обнуляет твои усилия. Зафиксируй его и начни новый отсчёт.</p>
-        <textarea placeholder="Что произошло? (необязательно)" value={note} onChange={e => setNote(e.target.value)} />
-        <button className="danger" onClick={relapse}>Зафиксировать срыв и начать заново</button>
-      </section>
+        <section className="settings-card" id="settings">
+          <div className="section-title"><div><span className="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h2>Твои настройки</h2></div></div>
+          <div className="settings-grid"><label>Расходы на вейп в день, ₽<input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} /></label><label>Затяжек в день примерно<input type="number" min="0" value={puffs} onChange={e => setPuffs(e.target.value)} /></label></div>
+          <p className="message">{msg || 'Настройки сохраняются автоматически после ввода.'}</p><button onClick={saveSettings}>Сохранить сейчас</button>
+        </section>
 
-      <section>
-        <h2>История срывов</h2>
-        {relapses.length ? relapses.map(r => <p key={r.id}>{dateText(r.relapse_date)} — {r.note || 'Без заметки'}</p>) : <p>Пока срывов не записано.</p>}
-      </section>
-      <footer>«Чистый старт» — маленькие шаги каждый день.</footer>
-    </main>
+        <section className="relapse-card">
+          <span className="eyebrow">БЕЗ ОСУЖДЕНИЯ</span><h2>Если случился срыв</h2><p>Это не отменяет твои усилия. Зафиксируй его и начни новый отсчёт.</p>
+          <textarea placeholder="Что произошло? (необязательно)" value={note} onChange={e => setNote(e.target.value)} />
+          <button className="danger" onClick={relapse}>Зафиксировать срыв и начать заново</button>
+          <div className="relapse-history"><h3>История срывов</h3>{relapses.length ? relapses.map(r => <p key={r.id}>{dateText(r.relapse_date)} — {r.note || 'Без заметки'}</p>) : <p>Пока срывов не записано.</p>}</div>
+        </section>
+        <footer>«Чистый старт» — маленькие шаги каждый день.</footer>
+      </main>
+    </div>
   )
 }
