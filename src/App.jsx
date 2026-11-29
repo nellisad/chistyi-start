@@ -1,0 +1,25 @@
+import React, { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+const dateText = d => new Date(d).toLocaleDateString('ru-RU')
+export default function App(){
+ const [session,setSession]=useState(null), [email,setEmail]=useState(''), [password,setPassword]=useState('')
+ const [profile,setProfile]=useState(null), [relapses,setRelapses]=useState([]), [checkins,setCheckins]=useState([])
+ const [price,setPrice]=useState(0), [puffs,setPuffs]=useState(0), [note,setNote]=useState(''), [msg,setMsg]=useState('')
+ useEffect(()=>{if(!supabase)return;supabase.auth.getSession().then(({data})=>setSession(data.session));const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>setSession(s));return()=>subscription.unsubscribe()},[])
+ useEffect(()=>{if(session)load()},[session])
+ async function load(){const uid=session.user.id;let p=await supabase.from('profiles').select('*').eq('id',uid).single();if(p.data){setProfile(p.data);setPrice(p.data.vape_price||0);setPuffs(p.data.puffs_per_day||0)}let r=await supabase.from('relapses').select('*').eq('user_id',uid).order('relapse_date',{ascending:false});setRelapses(r.data||[]);let c=await supabase.from('daily_checkins').select('*').eq('user_id',uid).order('checkin_date',{ascending:false});setCheckins(c.data||[])}
+ async function auth(signup){if(!supabase){setMsg('Сначала добавь настройки Supabase в файл .env');return}const fn=signup?supabase.auth.signUp({email,password}):supabase.auth.signInWithPassword({email,password});const {error}=await fn;if(error)setMsg(error.message);else setMsg(signup?'Проверь почту для подтверждения регистрации.':'Вход выполнен')}
+ async function saveSettings(){const {error}=await supabase.from('profiles').update({vape_price:Number(price),puffs_per_day:Number(puffs)}).eq('id',session.user.id);setMsg(error?.message||'Настройки сохранены');load()}
+ async function checkin(){const {error}=await supabase.from('daily_checkins').insert({user_id:session.user.id});setMsg(error?'Сегодня уже отмечено или произошла ошибка':'День отмечен!');load()}
+ async function relapse(){if(!confirm('Зафиксировать срыв и начать отсчёт заново?'))return;await supabase.from('relapses').insert({user_id:session.user.id,note});await supabase.from('profiles').update({quit_date:new Date().toISOString()}).eq('id',session.user.id);setNote('');setMsg('Новый старт начат. Один срыв не отменяет весь прогресс.');load()}
+ if(!supabase)return <main><h1>Чистый старт</h1><p>Добавь VITE_SUPABASE_URL и VITE_SUPABASE_ANON_KEY в файл .env по инструкции README.</p></main>
+ if(!session)return <main className="auth"><h1>Чистый старт</h1><p>Твой путь к жизни без вейпа начинается здесь.</p><input placeholder="Электронная почта" value={email} onChange={e=>setEmail(e.target.value)}/><input placeholder="Пароль" type="password" value={password} onChange={e=>setPassword(e.target.value)}/><button onClick={()=>auth(false)}>Войти</button><button className="secondary" onClick={()=>auth(true)}>Создать аккаунт</button><p>{msg}</p></main>
+ const started=profile?.quit_date?new Date(profile.quit_date):new Date(), hours=Math.max(0,(Date.now()-started)/36e5), days=Math.floor(hours/24), money=(hours/24)*(Number(price)||0), savedPuffs=Math.floor((hours/24)*(Number(puffs)||0))
+ return <main><header><div><h1>Чистый старт</h1><p>Каждый день без вейпа — это победа.</p></div><button className="secondary" onClick={()=>supabase.auth.signOut()}>Выйти</button></header>
+ <section className="hero"><span>Ты без вейпа уже</span><strong>{days} дн. {Math.floor(hours%24)} ч.</strong><p>Продолжай. Не нужно быть идеальным — важно продолжать.</p></section>
+ <section className="stats"><article><b>{savedPuffs.toLocaleString('ru-RU')}</b><span>примерно несделанных затяжек</span></article><article><b>{Math.round(money).toLocaleString('ru-RU')} ₽</b><span>примерно сэкономлено</span></article><article><b>{checkins.length}</b><span>отмеченных дней</span></article></section>
+ <section><h2>Сегодня</h2><p>Отметь день без вейпа, когда будешь готов.</p><button onClick={checkin}>Отметить день</button></section>
+ <section><h2>Твои настройки</h2><label>Расходы на вейп в день, ₽<input type="number" value={price} onChange={e=>setPrice(e.target.value)}/></label><label>Затяжек в день примерно<input type="number" value={puffs} onChange={e=>setPuffs(e.target.value)}/></label><button onClick={saveSettings}>Сохранить настройки</button></section>
+ <section><h2>Если случился срыв</h2><p>Это не обнуляет твои усилия. Зафиксируй его и начни новый отсчёт.</p><textarea placeholder="Что произошло? (необязательно)" value={note} onChange={e=>setNote(e.target.value)}/><button className="danger" onClick={relapse}>Зафиксировать срыв и начать заново</button></section>
+ <section><h2>История срывов</h2>{relapses.length?relapses.map(r=><p key={r.id}>{dateText(r.relapse_date)} — {r.note||'Без заметки'}</p>):<p>Пока срывов не записано.</p>}</section><p className="message">{msg}</p><footer>«Чистый старт» — маленькие шаги каждый день.</footer></main>
+}
