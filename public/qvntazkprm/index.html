@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#050509">
+<title>Чистый старт</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#050509;color:#eee;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{min-height:100svh;overflow:hidden}#intro{min-height:100svh;display:grid;place-items:center;padding:24px}.panel{width:min(720px,100%)}
+.line{font-size:clamp(12px,2.5vw,16px);line-height:2;color:#aaa;letter-spacing:.2px}.red{color:#f04462}
+.prompt{margin:28px 0 22px;color:#ddd;font-size:clamp(13px,2.8vw,17px)}
+button{border:1px solid #ef3155;background:#b80e35;color:#fff;padding:15px 22px;font:700 13px ui-monospace,monospace;letter-spacing:1.4px;cursor:pointer;box-shadow:0 0 26px #e20d3940}
+.date-mark{display:flex;align-items:center;justify-content:center;gap:12px;margin:24px 0 20px;color:#d9aab4;font-size:13px;letter-spacing:3px}.date-mark:before,.date-mark:after{content:"";width:42px;height:1px;background:linear-gradient(90deg,transparent,#8e344b)}.date-mark:after{transform:scaleX(-1)}.date-heart{color:#ef4566;font-size:17px;line-height:1;text-shadow:0 0 12px #ef315566;letter-spacing:0}.hint{font-size:11px;color:#777;margin-top:18px}
+#heartScreen{display:none;position:fixed;inset:0;background:#050509;align-items:center;justify-content:center;padding:10px}
+#heartWrap{width:min(96vw,690px);height:min(86svh,690px);display:grid;place-items:center}#heartCanvas{display:block;width:100%;height:100%}
+#restart{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:transparent;border-color:#8f2940;color:#ddd;box-shadow:none;padding:9px 14px;font-size:10px;letter-spacing:1px}
+@media(max-width:520px){#heartScreen{padding:4px}#heartWrap{width:100vw;height:83svh}#restart{bottom:10px}}
+</style>
+  <!-- deploy-refresh-2026-12-28-retry -->
+</head>
+<body>
+<main id="intro"><section class="panel">
+<div class="line"><span class="red">[system]</span> Initializing heart.PROTOCOL_v2.0...</div>
+<div class="line">[status] <span class="red">READY</span></div>
+<div class="prompt">&gt; Секретное сообщение для тебя, открой его</div>
+<div class="date-mark"><span>13.06.2026</span><span class="date-heart">♥</span></div>\n<button id="open">♥ &nbsp; СЕКРЕТНОЕ СООБЩЕНИЕ</button>
+<div class="hint">(нажми, чтобы открыть)</div>
+</section></main>
+<section id="heartScreen"><div id="heartWrap"><canvas id="heartCanvas"></canvas></div><button id="restart">НАЧАТЬ СНАЧАЛА</button></section>
+<script>
+const phrases=["Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","Я тебя люблю","I love you","Te amo","Je t’aime","Ich liebe dich","Ti amo","Eu te amo","Amo-te","愛してる","사랑해","我爱你","我愛你","Я кохаю тебе","Я цябе кахаю","Я табе кахаю","Seni seviyorum","Мен сені сүйемін","Ես քեզ սիրում եմ","אני אוהב אותך","أحبك","আমি তোমাকে ভালোবাসি","நான் உன்னை காதலிக்கிறேன்","నిన్ను ప్రేమిస్తున్నాను","मुझे तुमसे प्यार है","Ngiyakuthanda","Ek het jou lief","Ik hou van jou","Ik zie je graag","Kocham cię","Miluji tě","Ľúbim ťa","Ljubim te","Volim te","Волим те","Te iubesc","Σ’ αγαπώ","T’estimo","Maite zaitut","Aš tave myliu","Es tevi mīlu","Ég elska þig","Rakastan sinua","Jeg elsker deg","Jag älskar dig","Mi amas vin","Të dua","Tá grá agam duit","Tha gaol agam ort"];
+const canvas=document.getElementById("heartCanvas"),ctx=canvas.getContext("2d");let raf=0;
+function makeHeartPoints(){
+ const pts=[];
+ for(let i=0;i<=2400;i++){
+  const t=i/2400*Math.PI*2;
+  pts.push({x:16*Math.pow(Math.sin(t),3),y:13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)});
+ }
+ return pts;
+}
+const outline=makeHeartPoints();
+const bounds=outline.reduce((b,p)=>({minX:Math.min(b.minX,p.x),maxX:Math.max(b.maxX,p.x),minY:Math.min(b.minY,p.y),maxY:Math.max(b.maxY,p.y)}),{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
+function getSpans(y){
+ const xs=[];
+ for(let i=0;i<outline.length-1;i++){
+  const a=outline[i],b=outline[i+1];
+  if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y));
+ }
+ xs.sort((a,b)=>a-b);const result=[];
+ for(let i=0;i+1<xs.length;i+=2)result.push([xs[i],xs[i+1]]);
+ return result;
+}
+function buildHeart(){
+ cancelAnimationFrame(raf);
+ const rect=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=rect.width,h=rect.height;
+ if(!w||!h)return;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const mobile=w<520;
+ const baseFont=mobile?7.7:9.4,rowGap=mobile?10.4:12.8,wordGap=mobile?3.2:4.2;
+ const placements=[];let phraseIndex=0;
+ // Рисуем частые горизонтальные ряды с небольшим шагом, чтобы сердце заполнялось плотнее.
+ for(let y=bounds.minY+.035;y<=bounds.maxY-.035;y+=rowGap/scale){
+  for(const [left,right] of getSpans(y)){
+   const x1=cx+(left+.035)*scale,x2=cx+(right-.035)*scale,available=x2-x1;
+   if(available<baseFont*1.8)continue;
+   let font=baseFont,row=[],used=0;
+   // Подбираем размер под узкие участки, сохраняя один размер внутри каждой строки.
+   while(font>5.0){
+    ctx.font="700 "+font+"px ui-monospace,Menlo,Consolas,monospace";
+    let candidate=[],candidateUsed=0,index=phraseIndex,guard=0;
+    while(guard<phrases.length*2){
+     const remaining=available-candidateUsed-(candidate.length?wordGap:0);
+     if(remaining<=font*.8)break;
+     let chosen=-1,chosenWidth=0;
+     // Выбираем самое длинное подходящее выражение, чтобы не оставлять большие дыры.
+     for(let k=0;k<phrases.length;k++){
+      const idx=(index+k)%phrases.length,tw=ctx.measureText(phrases[idx]).width;
+      if(tw<=remaining&&tw>chosenWidth){chosen=idx;chosenWidth=tw;}
+     }
+     if(chosen<0)break;
+     candidate.push({text:phrases[chosen],width:chosenWidth});
+     candidateUsed+=chosenWidth+(candidate.length>1?wordGap:0);
+     index=(chosen+1)%phrases.length;guard++;
+    }
+    row=candidate;used=candidateUsed;
+    if(row.length>=2&&used>=available*.76)break;
+    if(row.length>=1&&used>=available*.9)break;
+    font-=.35;
+   }
+   if(!row.length)continue;
+   // Разносим свободное место между словами равномерно, не допуская пересечений.
+   const gaps=Math.max(0,row.length-1),extra=gaps?Math.min(8,Math.max(0,(available-used)/gaps)):0;
+   const total=used+extra*gaps;
+   let x=x1+Math.max(0,(available-total)/2),screenY=cy-y*scale;
+   ctx.font="700 "+font+"px ui-monospace,Menlo,Consolas,monospace";
+   for(const item of row){
+    placements.push({text:item.text,x:x+item.width/2,y:screenY,font,color:Math.random()<.36?"#f04462":"#f5eef1"});
+    x+=item.width+wordGap+extra;
+   }
+   phraseIndex=(phraseIndex+row.length)%phrases.length;
+  }
+ }
+ // Перемешиваем весь набор: надписи проявляются в разных местах, а не рядами снизу вверх.
+ for(let i=placements.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[placements[i],placements[j]]=[placements[j],placements[i]];}
+ const started=performance.now(),delay=92,fade=260;
+ function paint(now){
+  ctx.clearRect(0,0,w,h);const elapsed=now-started;let count=0;
+  for(let i=0;i<placements.length;i++){
+   const p=placements[i],age=elapsed-i*delay;if(age<0)continue;count++;
+   ctx.globalAlpha=Math.min(1,age/fade);ctx.fillStyle=p.color;ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="700 "+p.font+"px ui-monospace,Menlo,Consolas,monospace";ctx.fillText(p.text,p.x,p.y);
+  }
+  ctx.globalAlpha=1;
+  if(count<placements.length||elapsed<(placements.length-1)*delay+fade)raf=requestAnimationFrame(paint);
+ }
+ raf=requestAnimationFrame(paint);
+}
+function showHeart(){document.getElementById("intro").style.display="none";document.getElementById("heartScreen").style.display="flex";requestAnimationFrame(buildHeart);}
+document.getElementById("open").addEventListener("click",showHeart);
+document.getElementById("restart").addEventListener("click",showHeart);
+window.addEventListener("resize",()=>{if(document.getElementById("heartScreen").style.display==="flex")buildHeart();});
+</script>
+</body></html>
